@@ -43,7 +43,21 @@ def fetch_data_from_server() -> Tuple[Optional[Dict], Optional[str]]:
     try:
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         sock.connect((SERVER_IP, TCP_PORT))
-        data = sock.recv(4096)
+        
+        # Read 4-byte length header
+        raw_len = sock.recv(4)
+        if not raw_len:
+            return None, "Server closed connection"
+        msg_len = int.from_bytes(raw_len, 'big')
+        
+        # Read the rest of the data
+        data = b""
+        while len(data) < msg_len:
+            packet = sock.recv(msg_len - len(data))
+            if not packet:
+                return None, "Incomplete data received"
+            data += packet
+            
         sock.close()
         return deserialize(data), None
     except OSError as exc:
@@ -91,6 +105,7 @@ def format_rows(timings: Dict) -> Dict:
             "Green (s) 🟢": round(timing.green_duration, 1),
             "Red (s) 🔴": round(timing.red_duration, 1),
             "Cycle (s)": round(cycle, 1),
+            "Last Update": datetime.fromtimestamp(timing.timestamp).strftime('%H:%M:%S'),
         }
     return rows
 
@@ -108,18 +123,6 @@ def trigger_rerun():
         raise RerunException(RerunData(widget_states=None))
     except Exception:
         st.warning("Please reload the page to continue updates.")
-    rows = {}
-    for inter_id, timing in sorted(timings.items()):
-        display_name = resolve_location(inter_id)
-        cycle = timing.green_duration + timing.red_duration
-        rows[inter_id] = {
-            "Intersection": inter_id,
-            "Name / Location": display_name,
-            "Green (s) 🟢": round(timing.green_duration, 1),
-            "Red (s) 🔴": round(timing.red_duration, 1),
-            "Cycle (s)": round(cycle, 1),
-        }
-    return rows
 
 
 def main():

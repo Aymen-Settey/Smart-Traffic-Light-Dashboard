@@ -14,3 +14,4 @@ class LightTiming:
     intersection_id: str
     green_duration: float
     red_duration: float
+    timestamp: float = 0.0
