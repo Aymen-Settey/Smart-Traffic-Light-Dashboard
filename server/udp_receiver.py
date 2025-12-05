@@ -15,7 +15,7 @@ def start_udp_receiver(queue: Queue, udp_port: int):
             traffic_data = deserialize(data)
             print(f"[UDP] Received: {traffic_data}")
 
-            queue.put(traffic_data)  # push into IPC queue
+            queue.put(traffic_data)  # append to queue
 
     thread = threading.Thread(target=run, daemon=True)
     thread.start()

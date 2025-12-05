@@ -5,7 +5,7 @@ from common.utils import serialize
 
 def start_tcp_server(host, port, traffic_timings, timings_lock):
     def handle_client(conn, addr):
-        # print(f"[TCP] Dashboard connected: {addr}") # Optional logging
+        
 
         with timings_lock:
             data = serialize(dict(traffic_timings))
